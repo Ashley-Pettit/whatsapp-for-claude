@@ -71,7 +71,7 @@ export async function startWhatsApp({ dir, store, onQr, codePairing = false, log
         if (code === DisconnectReason.loggedOut) {
           client.status = 'logged_out';
           fs.rmSync(authDir, { recursive: true, force: true }); // stale credentials cannot be reused
-          log('logged out - link the device again with `npx whatsapp-for-claude login`');
+          log('logged out - link the device again with `npx -y github:Ashley-Pettit/whatsapp-for-claude login`');
         } else if (code === DisconnectReason.connectionReplaced) {
           client.status = 'replaced';
           log('another session took over this linked device; not reconnecting');

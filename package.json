@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-for-claude",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Let Claude read, search and send your personal WhatsApp messages. A local MCP connector that runs on your own computer.",
   "mcpName": "io.github.Ashley-Pettit/whatsapp-for-claude",
   "type": "module",

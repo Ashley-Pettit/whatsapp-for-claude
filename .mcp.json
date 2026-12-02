@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "whatsapp": {
+      "command": "npx",
+      "args": ["-y", "github:Ashley-Pettit/whatsapp-for-claude#v0.1.1"]
+    }
+  }
+}

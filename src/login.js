@@ -10,7 +10,7 @@ import { isPaired, startWhatsApp } from './wa.js';
 const phoneArg = process.argv.indexOf('--phone');
 const phone = phoneArg > -1 ? (process.argv[phoneArg + 1] ?? '').replace(/\D/g, '') : null;
 if (phoneArg > -1 && !phone) {
-  console.error('Usage: npm run login -- --phone <number with country code, digits only>');
+  console.error('Usage: login --phone <number with country code, digits only>');
   process.exit(1);
 }
 

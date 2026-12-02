@@ -24,26 +24,30 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 ### Step 1: link your phone (one time)
 
 ```sh
-git clone https://github.com/Ashley-Pettit/whatsapp-for-claude.git
-cd whatsapp-for-claude
-npm install
-npm run login
+npx -y github:Ashley-Pettit/whatsapp-for-claude login
 ```
 
 On your phone open **WhatsApp > Settings > Linked devices > Link a device** and scan the QR code. Leave it running until it prints `Done.` while it downloads your recent history.
 
-Can't scan? Use a code instead: `npm run login -- --phone 61412345678` (your number with country code, digits only).
-
-If the package is on npm, `npx whatsapp-for-claude login` does the same thing without cloning.
+Can't scan? Use a code instead: add `--phone 61412345678` to the end (your number with country code, digits only).
 
 ### Step 2: add it to Claude
 
-**Claude Desktop (easiest):** download `whatsapp-mcp.mcpb` from the [latest release](https://github.com/Ashley-Pettit/whatsapp-for-claude/releases/latest) and double-click it, or drag it into **Settings > Extensions**.
+Pick one.
 
-**Claude Code:**
+**Claude Desktop (one click):** download `whatsapp-mcp.mcpb` from the [latest release](https://github.com/Ashley-Pettit/whatsapp-for-claude/releases/latest) and double-click it, or drag it into **Settings > Extensions**.
+
+**Claude Code plugin:**
+
+```
+/plugin marketplace add Ashley-Pettit/whatsapp-for-claude
+/plugin install whatsapp-for-claude@whatsapp-for-claude
+```
+
+**Claude Code (plain MCP):**
 
 ```sh
-claude mcp add whatsapp --scope user -- node /absolute/path/to/whatsapp-for-claude/src/server.js
+claude mcp add whatsapp --scope user -- npx -y github:Ashley-Pettit/whatsapp-for-claude
 ```
 
 **Claude Desktop (manual config):** add this to `claude_desktop_config.json` (**Settings > Developer > Edit Config**), then restart the app:
@@ -52,14 +56,16 @@ claude mcp add whatsapp --scope user -- node /absolute/path/to/whatsapp-for-clau
 {
   "mcpServers": {
     "whatsapp": {
-      "command": "node",
-      "args": ["/absolute/path/to/whatsapp-for-claude/src/server.js"]
+      "command": "npx",
+      "args": ["-y", "github:Ashley-Pettit/whatsapp-for-claude"]
     }
   }
 }
 ```
 
-All three options share the same link from Step 1, stored in `~/.whatsapp-mcp`.
+All options share the same link from Step 1, stored in `~/.whatsapp-mcp`.
+
+**From source:** `git clone` this repo, `npm install`, `npm run login`, then point Claude at `node /path/to/whatsapp-for-claude/src/server.js`.
 
 ## Tools
 

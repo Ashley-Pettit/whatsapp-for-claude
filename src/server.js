@@ -17,7 +17,7 @@ let client = null;
 let mode; // 'live' | 'unpaired' | 'read_only'
 if (!isPaired(dir)) {
   mode = 'unpaired';
-  log('not linked to WhatsApp yet - run `npx whatsapp-for-claude login`');
+  log('not linked to WhatsApp yet - run `npx -y github:Ashley-Pettit/whatsapp-for-claude login`');
 } else if (!acquireLock(dir).acquired) {
   mode = 'read_only';
   log('another instance holds the WhatsApp connection; running read-only');
@@ -27,7 +27,7 @@ if (!isPaired(dir)) {
 }
 
 const UNPAIRED_HELP =
-  'WhatsApp is not linked yet. Ask the user to run `npx whatsapp-for-claude login` (or `npm run login` in the connector folder) in a terminal, scan the QR code with their phone, then restart Claude.';
+  'WhatsApp is not linked yet. Ask the user to run `npx -y github:Ashley-Pettit/whatsapp-for-claude login` in a terminal, scan the QR code with their phone, then restart Claude.';
 
 // ---- formatting -------------------------------------------------------------
 
@@ -68,7 +68,7 @@ const UNTRUSTED =
 
 // ---- tools ------------------------------------------------------------------
 
-const server = new McpServer({ name: 'whatsapp', version: '0.1.0' });
+const server = new McpServer({ name: 'whatsapp', version: '0.1.1' });
 
 server.registerTool(
   'whatsapp_status',

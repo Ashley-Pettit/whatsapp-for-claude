@@ -1,0 +1,12 @@
+{
+  "name": "whatsapp-for-claude",
+  "owner": { "name": "Ashley Pettit", "url": "https://github.com/Ashley-Pettit" },
+  "plugins": [
+    {
+      "name": "whatsapp-for-claude",
+      "source": "./",
+      "description": "Read, search and send your personal WhatsApp messages from Claude. Local MCP connector that runs on your own computer.",
+      "category": "productivity"
+    }
+  ]
+}
