@@ -1,0 +1,41 @@
+{
+  "manifest_version": "0.3",
+  "name": "whatsapp-for-claude",
+  "display_name": "WhatsApp for Claude",
+  "version": "0.1.0",
+  "description": "Read, search and send your personal WhatsApp messages from Claude. Runs on your own computer.",
+  "long_description": "Links to your WhatsApp account as a companion device (the same way WhatsApp Web does) so Claude can list your chats, read and search messages, look up contacts and send text messages you approve. Messages are kept in a local SQLite file in ~/.whatsapp-mcp and never go to a third-party server.\n\nOne-time setup: link your phone by running `npx whatsapp-for-claude login` in a terminal and scanning the QR code (see the README). Uses the unofficial Baileys library; WhatsApp has no official API for personal accounts, so keep use light and personal.",
+  "author": {
+    "name": "Ashley Pettit",
+    "url": "https://github.com/Ashley-Pettit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ashley-Pettit/whatsapp-for-claude"
+  },
+  "homepage": "https://github.com/Ashley-Pettit/whatsapp-for-claude",
+  "documentation": "https://github.com/Ashley-Pettit/whatsapp-for-claude#readme",
+  "support": "https://github.com/Ashley-Pettit/whatsapp-for-claude/issues",
+  "server": {
+    "type": "node",
+    "entry_point": "src/server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/src/server.js"]
+    }
+  },
+  "tools": [
+    { "name": "whatsapp_status", "description": "Connection state and how much history is stored" },
+    { "name": "whatsapp_list_chats", "description": "Recent chats with a preview of the last message" },
+    { "name": "whatsapp_read_messages", "description": "Messages from one chat, or the latest across all chats" },
+    { "name": "whatsapp_search_messages", "description": "Text search, optionally by chat and date range" },
+    { "name": "whatsapp_find_contact", "description": "Look up a person or group to get the exact chat id" },
+    { "name": "whatsapp_send_message", "description": "Send a text message you have approved" }
+  ],
+  "keywords": ["whatsapp", "messaging", "chat", "personal", "local"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=22.13.0" }
+  }
+}

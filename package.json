@@ -1,0 +1,52 @@
+{
+  "name": "whatsapp-for-claude",
+  "version": "0.1.0",
+  "description": "Let Claude read, search and send your personal WhatsApp messages. A local MCP connector that runs on your own computer.",
+  "mcpName": "io.github.Ashley-Pettit/whatsapp-for-claude",
+  "type": "module",
+  "bin": {
+    "whatsapp-for-claude": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node src/server.js",
+    "login": "node src/login.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-desktop",
+    "claude-code",
+    "whatsapp",
+    "whatsapp-mcp",
+    "connector",
+    "baileys"
+  ],
+  "author": "Ashley Pettit",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ashley-Pettit/whatsapp-for-claude.git"
+  },
+  "homepage": "https://github.com/Ashley-Pettit/whatsapp-for-claude#readme",
+  "bugs": {
+    "url": "https://github.com/Ashley-Pettit/whatsapp-for-claude/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "baileys": "7.0.0-rc14",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0",
+    "zod": "^4.6.7"
+  }
+}

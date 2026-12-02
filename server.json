@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Ashley-Pettit/whatsapp-for-claude",
+  "title": "WhatsApp for Claude",
+  "description": "Read, search and send your personal WhatsApp messages. Local, links as a companion device.",
+  "repository": {
+    "url": "https://github.com/Ashley-Pettit/whatsapp-for-claude",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/Ashley-Pettit/whatsapp-for-claude/releases/download/v0.1.0/whatsapp-mcp.mcpb",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

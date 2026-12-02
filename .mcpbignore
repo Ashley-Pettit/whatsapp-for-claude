@@ -1,0 +1,6 @@
+test/
+.github/
+server.json
+*.mcpb
+.git/
+.gitignore

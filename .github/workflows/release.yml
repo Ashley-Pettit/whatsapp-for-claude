@@ -1,0 +1,67 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the Claude Desktop bundle, attach it to a GitHub release,
+# publish to npm (only if an NPM_TOKEN secret is set) and list it on the official MCP Registry.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the release
+  id-token: write # sign in to the MCP Registry as this GitHub account
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Test
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Build the Claude Desktop bundle (.mcpb)
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          jq --arg v "$VERSION" '.version = $v' manifest.json > m.tmp && mv m.tmp manifest.json
+          rm -rf node_modules
+          # Text only, so skip the native image library (sharp) so one bundle works on Windows, macOS and Linux.
+          npm ci --omit=dev --omit=optional --omit=peer --no-audit --no-fund
+          npx -y @anthropic-ai/mcpb@latest pack . whatsapp-mcp.mcpb
+          echo "SHA=$(sha256sum whatsapp-mcp.mcpb | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" whatsapp-mcp.mcpb --clobber \
+            || gh release create "$GITHUB_REF_NAME" whatsapp-mcp.mcpb \
+                 --title "WhatsApp for Claude $GITHUB_REF_NAME" \
+                 --notes "Download **whatsapp-mcp.mcpb** and double-click it to install in Claude Desktop, then follow the one-time linking step in the README."
+
+      - name: Publish to npm
+        if: env.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public || echo "npm publish skipped (version may already exist)"
+
+      - name: Publish to the MCP Registry
+        run: |
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/whatsapp-mcp.mcpb"
+          jq --arg v "$VERSION" --arg u "$URL" --arg s "$SHA" \
+            '.version = $v | .packages[0].identifier = $u | .packages[0].fileSha256 = $s' server.json > s.tmp && mv s.tmp server.json
+          cat server.json
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
