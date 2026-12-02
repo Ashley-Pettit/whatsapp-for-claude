@@ -88,7 +88,7 @@ All three options share the same link from Step 1, stored in `~/.whatsapp-mcp`.
 npm test
 ```
 
-Releases: push a tag like `v0.1.1`. The Release workflow builds the `.mcpb` bundle, attaches it to a GitHub release and publishes the listing to the [MCP Registry](https://registry.modelcontextprotocol.io). It also publishes to npm if an `NPM_TOKEN` secret is set.
+Releases: bump `version` in `package.json` and push to main. The Release workflow creates the matching tag, builds the `.mcpb` bundle, attaches it to a GitHub release and publishes the listing to the [MCP Registry](https://registry.modelcontextprotocol.io). It also publishes to npm if an `NPM_TOKEN` secret is set.
 
 ## Licence
 
