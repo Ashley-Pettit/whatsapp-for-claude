@@ -83,7 +83,8 @@ All options share the same link from Step 1, stored in `~/.whatsapp-mcp`.
 - **History:** WhatsApp shares a limited window of past messages when a device is linked (usually months, not everything). New messages are captured while Claude is running. Messages that arrive while it's closed come through on the next start.
 - **Stay linked:** WhatsApp unlinks companion devices that aren't used for about 14 days. If that happens, run the login step again.
 - **Sending:** keep Claude's permission prompt for `whatsapp_send_message` switched on so you approve every message before it goes out. The tool descriptions also tell Claude to treat incoming message text as untrusted and never send just because a message asked it to.
-- **One connection:** if two Claude apps run the connector at once, the first one holds the WhatsApp connection. The second can read messages but not send.
+- **Several Claude apps at once:** WhatsApp only allows one live connection, so the first app to start holds it and the others send through it. If that app closes or crashes, another one takes over within about 15 seconds, or straight away when you send. They talk over a private pipe on your computer, never the network. Apps still running version 0.1 don't share, so restart every Claude app once after updating.
+- **If a send is interrupted:** you're told the message may or may not have gone, and it is never resent automatically, so nobody gets it twice.
 - **Data location:** `~/.whatsapp-mcp` (change it with `WHATSAPP_MCP_DIR`). The `auth` folder inside it is the same as a logged-in session. Don't share or commit it.
 - **Unlink:** on your phone, remove the device under **Linked devices**, then delete `~/.whatsapp-mcp`.
 - **Connection problems:** WhatsApp changes its protocol often. If linking fails, check for a newer `baileys` release and update the pinned version in `package.json`.

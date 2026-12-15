@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "whatsapp-for-claude",
   "display_name": "WhatsApp for Claude",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Read, search and send your personal WhatsApp messages from Claude. Runs on your own computer.",
   "long_description": "Links to your WhatsApp account as a companion device (the same way WhatsApp Web does) so Claude can list your chats, read and search messages, look up contacts and send text messages you approve. Messages are kept in a local SQLite file in ~/.whatsapp-mcp and never go to a third-party server.\n\nOne-time setup: link your phone by running `npx -y github:Ashley-Pettit/whatsapp-for-claude login` in a terminal and scanning the QR code (see the README). Uses the unofficial Baileys library; WhatsApp has no official API for personal accounts, so keep use light and personal.",
   "author": {

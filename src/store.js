@@ -79,6 +79,11 @@ export class Store {
       CREATE INDEX IF NOT EXISTS messages_ts ON messages (ts);
       CREATE TABLE IF NOT EXISTS lid_map (lid TEXT PRIMARY KEY, pn TEXT NOT NULL);
     `);
+    this.reload();
+  }
+
+  /** Re-read the id map, which another instance may have added to. */
+  reload() {
     this.lidMap = new Map(this.db.prepare('SELECT lid, pn FROM lid_map').all().map((r) => [r.lid, r.pn]));
   }
 

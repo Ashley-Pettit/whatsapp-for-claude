@@ -35,8 +35,10 @@ export async function startWhatsApp({ dir, store, onQr, codePairing = false, log
 
   const client = { status: 'connecting', sock: null, stopped: false, lastActivity: Date.now() };
   let attempts = 0;
+  let retryTimer = null;
 
   const connect = () => {
+    clearTimeout(retryTimer);
     if (client.stopped) return;
     client.status = 'connecting';
     const sock = makeWASocket({
@@ -80,7 +82,8 @@ export async function startWhatsApp({ dir, store, onQr, codePairing = false, log
           const restart = code === DisconnectReason.restartRequired; // normal right after pairing
           const delay = restart ? 0 : Math.min(30_000, 1000 * 2 ** attempts++);
           if (!restart) log(`connection closed (${lastDisconnect?.error?.message ?? 'unknown reason'}); retrying in ${delay / 1000}s`);
-          setTimeout(connect, delay).unref();
+          retryTimer = setTimeout(connect, delay);
+          retryTimer.unref();
         }
       }
     });
@@ -113,8 +116,15 @@ export async function startWhatsApp({ dir, store, onQr, codePairing = false, log
     sock.ev.on('groups.update', safely((groups) => groups.forEach((g) => g.subject && store.upsertChat({ id: g.id, name: g.subject }))));
   };
 
+  /** Reconnect now instead of waiting out the retry delay, or after another session replaced us. */
+  client.wake = () => {
+    if (!['closed', 'replaced'].includes(client.status)) return;
+    attempts = 0;
+    connect();
+  };
   client.stop = () => {
     client.stopped = true;
+    clearTimeout(retryTimer);
     client.sock?.end(undefined);
   };
   /** Resolve once connected; reject if that does not happen within `ms`. */

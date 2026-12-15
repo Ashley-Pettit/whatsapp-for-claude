@@ -6,3 +6,4 @@ server.json
 .gitignore
 .claude-plugin/
 .mcp.json
+test-support/

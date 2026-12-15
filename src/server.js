@@ -1,33 +1,19 @@
 #!/usr/bin/env node
 // MCP server (stdio) exposing WhatsApp to Claude: list chats, read and search messages, send text.
+import fs from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { acquireLock } from './lock.js';
+import { Connection } from './connection.js';
 import { Store, dataDir, isGroup } from './store.js';
-import { isPaired, startWhatsApp } from './wa.js';
 
 const log = (msg) => console.error(`[whatsapp-mcp] ${msg}`);
 const dir = dataDir();
 const store = new Store(dir);
-
-// ---- connection -------------------------------------------------------------
-
-let client = null;
-let mode; // 'live' | 'unpaired' | 'read_only'
-if (!isPaired(dir)) {
-  mode = 'unpaired';
-  log('not linked to WhatsApp yet - run `npx -y github:Ashley-Pettit/whatsapp-for-claude login`');
-} else if (!acquireLock(dir).acquired) {
-  mode = 'read_only';
-  log('another instance holds the WhatsApp connection; running read-only');
-} else {
-  mode = 'live';
-  client = await startWhatsApp({ dir, store, log });
-}
+const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const UNPAIRED_HELP =
-  'WhatsApp is not linked yet. Ask the user to run `npx -y github:Ashley-Pettit/whatsapp-for-claude login` in a terminal, scan the QR code with their phone, then restart Claude.';
+  'WhatsApp is not linked yet. Ask the user to run `npx -y github:Ashley-Pettit/whatsapp-for-claude login` in a terminal, scan the QR code with their phone, then try again.';
 
 // ---- formatting -------------------------------------------------------------
 
@@ -68,7 +54,30 @@ const UNTRUSTED =
 
 // ---- tools ------------------------------------------------------------------
 
-const server = new McpServer({ name: 'whatsapp', version: '0.1.1' });
+/** Send one message over a live connection. Also runs on behalf of other Claude apps (see relay.js). */
+async function deliver(client, { to, message }) {
+  try {
+    const resolved = store.resolveChat(to);
+    if (!resolved.jid) return { text: describeCandidates(to, resolved.candidates), isError: true };
+    client.wake();
+    await client.waitUntilOpen();
+    let jid = resolved.jid;
+    if (resolved.fromNumber) {
+      const [match] = await client.sock.onWhatsApp(jid);
+      if (!match?.exists) return { text: `${to} is not on WhatsApp. Check the number includes the country code (e.g. 61412345678).`, isError: true };
+      jid = match.jid;
+    }
+    const sent = await client.sock.sendMessage(jid, { text: message });
+    if (sent) store.upsertMessage(sent);
+    return { text: `Sent to ${store.displayName(store.canon(jid))} (${jid}).` };
+  } catch (err) {
+    return { text: `Message was not sent: ${err.message}`, isError: true };
+  }
+}
+
+const conn = new Connection({ dir, store, deliver, unpairedHelp: UNPAIRED_HELP, log });
+
+const server = new McpServer({ name: 'whatsapp', version });
 
 server.registerTool(
   'whatsapp_status',
@@ -79,10 +88,9 @@ server.registerTool(
   },
   async () => {
     const s = store.stats();
-    const connection =
-      mode === 'unpaired' ? `not linked. ${UNPAIRED_HELP}` : mode === 'read_only' ? 'read-only (another running instance holds the connection; sending is disabled here)' : client.status;
+    const connection = await conn.describe();
     const range = s.messages ? `${formatTime(s.oldest_ts)} to ${formatTime(s.newest_ts)}` : 'none';
-    return text(`Connection: ${connection}\nChats: ${s.chats}\nContacts: ${s.contacts}\nMessages stored: ${s.messages}\nMessage range: ${range}`);
+    return text(`Connection: ${connection}\nChats: ${s.chats}\nContacts: ${s.contacts}\nMessages stored: ${s.messages}\nMessage range: ${range}\nConnector version: ${version}`);
   },
 );
 
@@ -98,7 +106,7 @@ server.registerTool(
   },
   async ({ query, limit }) => {
     const chats = store.listChats({ query, limit });
-    if (!chats.length) return text(mode === 'unpaired' ? UNPAIRED_HELP : 'No chats found.');
+    if (!chats.length) return text(conn.mode === 'unpaired' ? UNPAIRED_HELP : 'No chats found.');
     return text(
       chats
         .map((c) => {
@@ -137,7 +145,7 @@ server.registerTool(
         chatJid = resolved.jid;
       }
       const rows = store.getMessages({ chatJid, after: parseTime(after, 'after'), before: parseTime(before, 'before'), limit });
-      if (!rows.length) return text(mode === 'unpaired' ? UNPAIRED_HELP : 'No messages found for that chat and time window.');
+      if (!rows.length) return text(conn.mode === 'unpaired' ? UNPAIRED_HELP : 'No messages found for that chat and time window.');
       const header = chatJid ? `Chat: ${store.displayName(chatJid)} (${chatJid})\n` : '';
       return text(header + formatMessages(rows, { showChat: !chatJid }));
     } catch (err) {
@@ -200,21 +208,9 @@ server.registerTool(
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   },
   async ({ to, message }) => {
-    if (mode === 'unpaired') return fail(UNPAIRED_HELP);
-    if (mode === 'read_only') return fail('Another running Claude app holds the WhatsApp connection, so this one cannot send. Send from that app, or close it and restart this one.');
     try {
-      const resolved = store.resolveChat(to);
-      if (!resolved.jid) return fail(describeCandidates(to, resolved.candidates));
-      await client.waitUntilOpen();
-      let jid = resolved.jid;
-      if (resolved.fromNumber) {
-        const [match] = await client.sock.onWhatsApp(jid);
-        if (!match?.exists) return fail(`${to} is not on WhatsApp. Check the number includes the country code (e.g. 61412345678).`);
-        jid = match.jid;
-      }
-      const sent = await client.sock.sendMessage(jid, { text: message });
-      if (sent) store.upsertMessage(sent);
-      return text(`Sent to ${store.displayName(store.canon(jid))} (${jid}).`);
+      const { text: result, isError } = await conn.send({ to, message });
+      return isError ? fail(result) : text(result);
     } catch (err) {
       return fail(`Message was not sent: ${err.message}`);
     }
@@ -224,7 +220,7 @@ server.registerTool(
 // ---- lifecycle --------------------------------------------------------------
 
 const shutdown = () => {
-  client?.stop();
+  conn.stop();
   process.exit(0);
 };
 process.on('SIGINT', shutdown);
@@ -232,4 +228,5 @@ process.on('SIGTERM', shutdown);
 process.stdin.on('close', shutdown);
 
 await server.connect(new StdioServerTransport());
-log(`ready (${mode})`);
+log(`ready (v${version})`);
+conn.refresh().catch((err) => log(err.message)); // connect in the background so Claude is not kept waiting
